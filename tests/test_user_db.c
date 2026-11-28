@@ -443,6 +443,45 @@ static void test_save_validation(const struct storage *storage,
     CHECK(user_db_save(storage, &invalid) == 0);
 }
 
+static void test_add_capacity(void)
+{
+    struct user_database database;
+    struct user_database before;
+    struct user_record record;
+    char username[USER_DB_USERNAME_MAX_BYTES + 1];
+
+    user_db_init(&database);
+    for (size_t index = 0; index < USER_DB_MAX_USERS - 1; ++index) {
+        (void)snprintf(username, sizeof(username), "user-%zu", index);
+        make_record(&record, username, (unsigned char)index);
+        if (!user_db_add(&database, &record)) {
+            CHECK(0);
+            return;
+        }
+    }
+    CHECK(database.count == USER_DB_MAX_USERS - 1);
+    make_record(&record, "last-user", (unsigned char)(USER_DB_MAX_USERS - 1));
+    CHECK(user_db_add(&database, &record) == 1);
+    CHECK(database.count == USER_DB_MAX_USERS);
+    CHECK(records_equal(&database.records[USER_DB_MAX_USERS - 1], &record));
+
+    make_record(&record, "extra-user", 0);
+    record.user_id[1] = 0;
+    memcpy(&before, &database, sizeof(before));
+    CHECK(user_db_add(&database, &record) == 0);
+    CHECK(memcmp(&database, &before, sizeof(database)) == 0);
+
+    database.count = USER_DB_MAX_USERS + 1;
+    memcpy(&before, &database, sizeof(before));
+    CHECK(user_db_add(&database, &record) == 0);
+    CHECK(memcmp(&database, &before, sizeof(database)) == 0);
+
+    database.count = SIZE_MAX;
+    memcpy(&before, &database, sizeof(before));
+    CHECK(user_db_add(&database, &record) == 0);
+    CHECK(memcmp(&database, &before, sizeof(database)) == 0);
+}
+
 int main(void)
 {
     char home_template[TEST_PATH_BYTES];
@@ -468,6 +507,7 @@ int main(void)
 
     if (storage.root_fd >= 0 && storage.vaults_fd >= 0) {
         test_username_validation();
+        test_add_capacity();
         test_empty_database(&storage);
         test_invalid_api_inputs(&storage, &alice);
         test_add_save_load(&storage, home, &alice, &carol);

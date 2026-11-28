@@ -140,7 +140,8 @@ int user_db_add(struct user_database *database,
 {
     size_t record_username_length;
 
-    if (!valid_database(database) || database->count == USER_DB_MAX_USERS ||
+    if (database == NULL || database->count >= USER_DB_MAX_USERS ||
+        !valid_database(database) ||
         !valid_record(record, &record_username_length) ||
         user_db_find_username(database, record->username,
                               record_username_length) != NULL ||

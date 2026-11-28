@@ -124,10 +124,12 @@ void storage_test_pause_atomic_before_replace(int ready_fd, int continue_fd)
 static int sync_atomic_directory(int directory_fd)
 {
 #ifdef SECUREPM_TEST_FAULTS
-    if (atomic_sync_failure_countdown != 0 &&
-        --atomic_sync_failure_countdown == 0) {
-        errno = EIO;
-        return 0;
+    if (atomic_sync_failure_countdown != 0) {
+        --atomic_sync_failure_countdown;
+        if (atomic_sync_failure_countdown == 0) {
+            errno = EIO;
+            return 0;
+        }
     }
 #endif
     return sync_directory(directory_fd);
@@ -788,10 +790,12 @@ static ssize_t append_write(int file_fd, const unsigned char *data,
         errno = EINTR;
         return -1;
     }
-    if (append_failure_countdown != 0 &&
-        --append_failure_countdown == 0) {
-        errno = EIO;
-        return -1;
+    if (append_failure_countdown != 0) {
+        --append_failure_countdown;
+        if (append_failure_countdown == 0) {
+            errno = EIO;
+            return -1;
+        }
     }
     if (append_write_limit_once != 0 &&
         data_length > append_write_limit_once) {
